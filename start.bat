@@ -11,7 +11,7 @@ if not exist .venv\ready.txt call :try python
 if exist .venv\ready.txt goto packages
 if defined FOUND (
   echo Python is installed, but its package installer doesn't work on this computer.
-  echo Install Python 3.13 from https://www.python.org/downloads/ and run this again.
+  echo Install a different Python version, 3.10 or newer, from https://www.python.org/downloads/ and run this again.
 ) else (
   echo QueryVerse needs Python 3.10 or newer. Install it from https://www.python.org/downloads/
   echo and tick "Add python.exe to PATH", then run this again.
