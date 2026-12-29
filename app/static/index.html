@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QueryVerse</title>
+<link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#" id="brand"><img src="/static/icon.svg" alt="" width="28" height="28">QueryVerse</a>
+  <div class="switcher" id="switcher">
+    <label for="source">Database</label>
+    <select id="source"></select>
+    <span class="access" id="access"></span>
+  </div>
+  <button class="plain" id="toConnections">Connections</button>
+</header>
+
+<main id="connect" hidden>
+  <h1>Connect your data</h1>
+  <p class="lead">Ask questions about your own MySQL database, or start with the demo shop. You can change this at any time.</p>
+
+  <div class="columns">
+    <section class="sheet" aria-labelledby="mysqlTitle">
+      <h2 id="mysqlTitle">MySQL on this computer</h2>
+      <p class="state" id="mysqlState"></p>
+      <form id="mysqlLogin">
+        <div class="field"><label for="user">Username</label>
+          <input id="user" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="80"></div>
+        <div class="field"><label for="password">Password</label>
+          <div class="secret"><input id="password" type="password" autocomplete="current-password" maxlength="500">
+            <button type="button" class="reveal" data-for="password">Show</button></div></div>
+        <div class="field short"><label for="port">Port</label>
+          <input id="port" type="number" min="1" max="65535" value="3306" required></div>
+        <label class="tick remember"><input type="checkbox" id="mysqlRemember"> Remember me on this computer</label>
+        <p class="error" id="mysqlError" role="alert"></p>
+        <button class="primary">Sign in</button>
+      </form>
+      <form id="mysqlOpen" hidden>
+        <div class="field"><label for="database">Database</label><select id="database" required></select></div>
+        <fieldset>
+          <legend>What can QueryVerse do here?</legend>
+          <label class="tick"><input type="radio" name="access" value="read" checked> <span><b>Look only.</b> Every change is blocked.</span></label>
+          <label class="tick"><input type="radio" name="access" value="change"> <span><b>Make changes.</b> Each one waits for your approval.</span></label>
+        </fieldset>
+        <p class="caution" id="rootWarning" hidden>You're signed in as root, which can reach every database. A limited account is safer. The README shows how to make one.</p>
+        <p class="error" id="openError" role="alert"></p>
+        <div class="buttons"><button class="primary">Open database</button>
+          <button type="button" class="plain" id="mysqlLogout">Sign out</button></div>
+      </form>
+    </section>
+
+    <section class="demo" aria-labelledby="demoTitle">
+      <h2 id="demoTitle">Try the demo shop</h2>
+      <p>A small online shop with customers, products and orders. No login needed, and you can break it safely: one click restores it.</p>
+      <div class="buttons"><button class="primary" id="demoSql">Open SQL demo</button>
+        <button class="plain" id="demoMongo">Open MongoDB demo</button></div>
+    </section>
+  </div>
+
+  <section class="strip" aria-labelledby="aiTitle">
+    <div><h2 id="aiTitle">Groq key</h2>
+      <p>Turns your questions into queries. Your question and your table and column names go to Groq. The rows in your tables don't.</p></div>
+    <form id="aiForm">
+      <p class="state" id="aiState"></p>
+      <div class="field"><label for="key">Key from <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a></label>
+        <div class="secret"><input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="gsk_" required>
+          <button type="button" class="reveal" data-for="key">Show</button></div></div>
+      <label class="tick remember"><input type="checkbox" id="aiRemember"> Remember it on this computer</label>
+      <p class="error" id="aiError" role="alert"></p>
+      <div class="buttons"><button class="primary">Save key</button>
+        <button type="button" class="plain" id="aiForget" hidden>Remove key</button></div>
+    </form>
+  </section>
+
+  <section class="strip" aria-labelledby="mongoTitle">
+    <div><h2 id="mongoTitle">Your own MongoDB</h2>
+      <p>Optional. Connect a MongoDB server with its address, including the login if it needs one.</p></div>
+    <div>
+      <div id="mongoOn" hidden><p class="state on">Connected</p><button class="plain" id="mongoOff">Disconnect</button></div>
+      <details id="mongoDetails"><summary>Add a MongoDB connection</summary>
+        <form id="mongoForm">
+          <div class="field"><label for="uri">Address</label>
+            <div class="secret"><input id="uri" type="password" autocomplete="off" spellcheck="false" placeholder="mongodb://localhost:27017" required>
+              <button type="button" class="reveal" data-for="uri">Show</button></div></div>
+          <div class="field"><label for="mongoDb">Database name</label><input id="mongoDb" spellcheck="false" required maxlength="64"></div>
+          <label class="tick"><input type="checkbox" id="mongoChanges"> Allow changes, with my approval each time</label>
+          <label class="tick remember"><input type="checkbox" id="mongoRemember"> Remember it on this computer</label>
+          <p class="error" id="mongoError" role="alert"></p>
+          <button class="primary">Connect</button>
+        </form></details>
+    </div>
+  </section>
+</main>
+
+<div id="work" hidden>
+  <aside aria-label="What's in this database">
+    <div class="asideTop"><h2 id="structureTitle">Tables</h2>
+      <input id="filter" type="search" placeholder="Find a table or column" aria-label="Find a table or column"></div>
+    <div id="structure"></div>
+    <button class="plain" id="reset" hidden>Restore demo data</button>
+  </aside>
+  <main>
+    <form id="ask">
+      <label for="question">Ask your database</label>
+      <div class="askbox">
+        <textarea id="question" rows="2" maxlength="2000" required placeholder="For example: which customers ordered the most this month?"></textarea>
+        <div class="askfoot"><button type="button" class="link" id="manual">Write the query yourself</button>
+          <button class="primary" id="go">Ask</button></div>
+      </div>
+      <p class="caution" id="noKey" hidden>The suggestions below work now. To ask your own questions, <button type="button" class="link" id="addKey">add a Groq key</button>.</p>
+      <div class="ideas" id="ideas"></div>
+    </form>
+    <p id="status" role="status"></p>
+    <section id="card" hidden aria-label="Answer">
+      <div class="cardHead"><h2 id="headline" tabindex="-1"></h2><p id="explanation"></p></div>
+      <ul id="warnings"></ul>
+      <div id="result" aria-live="polite"></div>
+      <details id="queryBox"><summary id="querySummary">See the query</summary>
+        <textarea id="query" spellcheck="false" aria-label="Query, editable"></textarea>
+        <p id="shell"></p>
+        <button class="plain" id="recheck">Check and run</button></details>
+      <div class="approve" id="approve">
+        <div id="typed" class="field"><label for="confirm" id="confirmLabel"></label>
+          <input id="confirm" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+        <div class="buttons"><button class="primary" id="run"></button><button class="plain" id="cancel">Don't do it</button></div>
+      </div>
+    </section>
+    <section id="recent" hidden><h2>Asked earlier</h2><ul id="recentList"></ul></section>
+  </main>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

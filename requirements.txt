@@ -1,0 +1,11 @@
+fastapi==0.168.5
+uvicorn==0.58.0
+SQLAlchemy==2.1.10
+PyMySQL==1.2.4
+cryptography==51.0.1
+sqlglot==30.41.0
+pymongo==4.20.3
+mongomock==4.3.0
+openai==3.76.1
+python-dotenv==1.2.5
+keyring==25.7.0
