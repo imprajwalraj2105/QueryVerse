@@ -125,6 +125,23 @@ tr + tr td { border-top: 1px solid #e4ebe7; }
 .approve { padding: 18px 24px 22px; border-top: 1px solid var(--line); }
 #typed { max-width: 340px; }
 #card[data-level=destructive] #run { background: var(--red); border-color: var(--red); }
+
+/* Excel import */
+#drop { border: 2px dashed #93a59b; border-radius: 10px; padding: 16px; margin-bottom: 20px; font-size: 15px; }
+#drop button { margin-top: 10px; background: var(--sheet); }
+.dropping #drop { border-color: var(--green); background: var(--mint); }
+.dropping #work { box-shadow: inset 0 0 0 4px var(--green); }
+#import { background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+#import .cardHead { background: var(--apricot-pale); }
+#importTitle { font-size: 23px; outline: none; overflow-wrap: anywhere; }
+.sheetIn { padding-top: 20px; border-top: 1px solid var(--line); }
+.sheetIn h3 { font: 600 18px/1.3 var(--display); margin: 0 24px 12px; overflow-wrap: anywhere; }
+.sheetIn ul { margin: 0 0 14px; padding: 0 24px 0 42px; }
+.choices { display: flex; flex-wrap: wrap; gap: 0 20px; padding: 0 24px; }
+.choices .field { flex: 1 1 220px; max-width: 340px; }
+.note { margin: 0 24px 14px; color: var(--soft); }
+.note.caution { color: var(--ink); }
+.note:empty { display: none; }
 #recent { margin-top: 36px; }
 #recentList { list-style: none; padding: 0; margin: 8px 0 0; }
 #recentList li { padding: 6px 0; }

@@ -114,7 +114,7 @@ async function pickSource() {
   const s = source();
   clearCard(); $("status").textContent = "";
   $("access").textContent = s.changes ? "Changes need your approval" : "Look only";
-  $("reset").hidden = !s.demo;
+  $("reset").hidden = !s.demo; $("drop").hidden = !s.changes;
   $("noKey").hidden = state.ai.ready;
   $("noKey").firstChild.textContent = s.samples.length ? "The suggestions below work now. To ask your own questions, "
     : "You can browse tables and write queries now. To ask in plain English, ";
@@ -150,7 +150,7 @@ async function loadSchema() {
 $("filter").oninput = () => { const q = $("filter").value.trim().toLowerCase();
   document.querySelectorAll("#structure details").forEach(d => d.hidden = !d.dataset.text.includes(q)); };
 
-function clearCard() { current = null; $("card").hidden = true; $("result").replaceChildren(); }
+function clearCard() { current = null; $("card").hidden = true; $("result").replaceChildren(); closeImport(); }
 
 const things = n => plural(n, source().kind === "sql" ? "row" : "document");
 function sentence(p) {
@@ -190,8 +190,7 @@ function syncRun() {
   $("run").disabled = !current || $("query").value !== current.query || (current.level === "destructive" && $("confirm").value !== current.target);
 }
 
-function drawTable(r) {
-  const box = $("result");
+function drawTable(r, box = $("result")) {
   if (!r.rows.length) return box.replaceChildren(el("p", "No matching records.", "count"));
   const wrap = el("div", null, "scroll"), t = el("table"), head = el("tr"); wrap.tabIndex = 0;
   const numeric = r.columns.map((_, i) => r.rows.some(x => x[i] != null) && r.rows.every(x => x[i] == null || typeof x[i] === "number" || /^-?\d+\.\d+$/.test(x[i])));
@@ -259,6 +258,91 @@ $("cancel").onclick = () => { clearCard(); $("status").textContent = "Nothing wa
 $("source").onchange = pickSource;
 $("reset").onclick = () => busy("Restoring…", async () => {
   await api("/api/reset", { source: source().id }); await pickSource(); $("status").textContent = "Demo data restored."; });
+
+/* ---------- Excel import ---------- */
+
+let incoming = null;
+function closeImport() { incoming = null; $("import").hidden = true; $("sheets").replaceChildren(); $("importError").textContent = ""; }
+
+function readFile(file) {
+  const s = source();
+  return busy(`Reading ${file.name}…`, async () => {
+    if (!s.changes) throw new Error(`${s.label} is open as look only, so nothing can be added. You can change that in Connections.`);
+    clearCard();
+    let r;
+    try {
+      r = await fetch("/api/import/read?source=" + encodeURIComponent(s.id), { method: "POST", body: file,
+        headers: { "Content-Type": "application/octet-stream", "X-QueryVerse": "1", "X-Filename": encodeURIComponent(file.name) } });
+    } catch { throw new Error("The file couldn't be sent. If it's larger than 25 MB, split it. Otherwise check that QueryVerse is running."); }
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : "This file couldn't be read.");
+    showImport(data);
+  });
+}
+
+function showImport(data) {
+  const thing = source().kind === "sql" ? "table" : "collection";
+  incoming = { id: data.id, sheets: data.sheets.map((sheet, i) => {
+    const box = el("div", null, "sheetIn"), pick = el("select"), name = el("input"), note = el("p", null, "note"), rows = el("div", null, "sheetRows");
+    const option = (value, text) => { const o = el("option", text); o.value = value; pick.append(o); };
+    option("new", `Make a new ${thing}`);
+    for (const [t, m] of Object.entries(sheet.matches)) if (m.some(Boolean)) option("into:" + t, `Add to ${t}`);
+    option("skip", "Leave this sheet out");
+    pick.value = sheet.table ? "into:" + sheet.table : "new";
+    pick.id = "pick" + i; name.id = "name" + i; name.value = sheet.new_name; name.maxLength = 60; name.spellcheck = false;
+    const field = (input, text) => { const f = el("div", null, "field"), l = el("label", text); l.htmlFor = input.id; f.append(l, input); return f; };
+    const nameField = field(name, `Name of the new ${thing}`), choices = el("div", null, "choices");
+    choices.append(field(pick, "Where should it go?"), nameField);
+    const warnings = el("ul"); warnings.append(...sheet.warnings.map(w => el("li", w)));
+    box.append(el("h3", `${sheet.name}: ${plural(sheet.count, "row")}`), choices, note); if (sheet.warnings.length) box.append(warnings);
+    box.append(rows);
+    drawTable({ columns: sheet.columns, rows: sheet.rows, truncated: sheet.count > sheet.rows.length }, rows);
+    pick.onchange = () => {
+      nameField.hidden = pick.value !== "new"; rows.hidden = pick.value === "skip"; note.textContent = "";
+      if (pick.value.startsWith("into:")) {
+        const m = sheet.matches[pick.value.slice(5)];
+        const renamed = sheet.columns.flatMap((c, k) => m[k] && m[k] !== c ? [`${c} goes into ${m[k]}`] : []);
+        const lost = sheet.columns.filter((_, k) => !m[k]);
+        note.textContent = [lost.length ? `Left out, because ${pick.value.slice(5)} has no matching column: ${lost.join(", ")}.` : "Every column has a place.",
+          renamed.length ? renamed.join(", ") + "." : ""].join(" ").trim();
+        note.className = lost.length ? "note caution" : "note";
+      }
+      syncImport();
+    };
+    $("sheets").append(box);
+    return { count: sheet.count, pick, name };
+  }) };
+  $("importTitle").textContent = `Add ${data.file} to ${source().label}?`;
+  $("import").hidden = false;
+  incoming.sheets.forEach(s => s.pick.onchange());
+  $("importTitle").focus();
+}
+function syncImport() {
+  const n = incoming.sheets.reduce((sum, s) => sum + (s.pick.value === "skip" ? 0 : s.count), 0);
+  $("importRun").textContent = n ? `Add ${plural(n, "row")}` : "Nothing to add"; $("importRun").disabled = !n;
+}
+$("importRun").onclick = () => { $("importError").textContent = ""; busy("Adding the rows…", async () => {
+  const sheets = incoming.sheets.flatMap((s, i) => s.pick.value === "skip" ? []
+    : [s.pick.value === "new" ? { sheet: i, new_name: s.name.value } : { sheet: i, table: s.pick.value.slice(5) }]);
+  const { added } = await api("/api/import/run", { id: incoming.id, sheets });
+  closeImport();
+  await pickSource();
+  $("status").textContent = "Done. " + added.map(a => `${plural(a.rows, "row")} added to ${a.table}.`).join(" ");
+}, $("importError")); };
+$("importCancel").onclick = () => { closeImport(); $("status").textContent = "Nothing was added."; };
+$("chooseFile").onclick = () => $("file").click();
+$("file").onchange = () => { const f = $("file").files[0]; if (f) readFile(f).finally(() => $("file").value = ""); };
+
+const hasFile = e => [...(e.dataTransfer?.types || [])].includes("Files");
+const canDrop = () => !$("work").hidden && !working;
+// Handled for the whole page, so a missed drop never makes the browser leave QueryVerse.
+document.addEventListener("dragover", e => { if (!hasFile(e)) return; e.preventDefault();
+  e.dataTransfer.dropEffect = canDrop() ? "copy" : "none"; document.body.classList.toggle("dropping", canDrop()); });
+document.addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("dropping"); });
+document.addEventListener("drop", e => { if (!hasFile(e)) return; e.preventDefault(); document.body.classList.remove("dropping");
+  if (!canDrop()) return;
+  if (e.dataTransfer.files.length !== 1) { $("status").textContent = "Drop one file at a time."; return; }
+  readFile(e.dataTransfer.files[0]); });
 
 (async () => {
   try {

@@ -36,11 +36,20 @@ Logins are kept in memory and forgotten when you close QueryVerse. If you tick *
 | Query | What happens |
 |---|---|
 | Reading data | Runs straight away, limited to 200 rows |
-| Adding rows, updating chosen rows, creating tables | One click to approve |
+| Adding rows, Excel files, updating chosen rows, creating tables | One click to approve |
 | DELETE, TRUNCATE, DROP TABLE, ALTER TABLE, updating every row | You type the table name to approve. Row counts are shown where they apply |
 | DROP DATABASE, permissions, server settings, file access, several statements at once, other databases | Always blocked |
 
 These rules are ordinary code in `app/guard.py`. The AI can't change them. Reads also use a MySQL session that refuses writes.
+
+## Add data from Excel
+
+Open a database, then drop an `.xlsx` file anywhere on the page. QueryVerse shows each sheet and lets you choose: make a new table, add the rows to a table you already have, or leave the sheet out. Nothing is added until you approve it, and if anything fails, nothing from the file is kept.
+
+- The first full row of each sheet is used for the column names. `Order Date` becomes `order_date`.
+- When adding to an existing table, columns are matched by name. Any that have no match are listed before you approve.
+- A MySQL database must be opened with **Make changes**.
+- Up to 25 MB and 100,000 rows per file. The file is read on your computer and isn't sent to Groq.
 
 ## Use a limited MySQL account
 

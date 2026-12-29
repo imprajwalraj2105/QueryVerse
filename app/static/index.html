@@ -100,6 +100,12 @@
     <div class="asideTop"><h2 id="structureTitle">Tables</h2>
       <input id="filter" type="search" placeholder="Find a table or column" aria-label="Find a table or column"></div>
     <div id="structure"></div>
+    <div id="drop" hidden>
+      <p><b>Add data from Excel</b></p>
+      <p>Drop a file anywhere on this page.</p>
+      <button class="plain" id="chooseFile">Choose a file</button>
+      <input type="file" id="file" accept=".xlsx,.xlsm" hidden>
+    </div>
     <button class="plain" id="reset" hidden>Restore demo data</button>
   </aside>
   <main>
@@ -127,6 +133,12 @@
           <input id="confirm" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
         <div class="buttons"><button class="primary" id="run"></button><button class="plain" id="cancel">Don't do it</button></div>
       </div>
+    </section>
+    <section id="import" hidden aria-labelledby="importTitle">
+      <div class="cardHead"><h2 id="importTitle" tabindex="-1"></h2><p>Nothing is added until you approve it.</p></div>
+      <div id="sheets"></div>
+      <div class="approve"><p class="error" id="importError" role="alert"></p>
+        <div class="buttons"><button class="primary" id="importRun"></button><button class="plain" id="importCancel">Don't add it</button></div></div>
     </section>
     <section id="recent" hidden><h2>Asked earlier</h2><ul id="recentList"></ul></section>
   </main>
