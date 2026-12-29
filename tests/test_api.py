@@ -98,7 +98,7 @@ def test_mongo_delete(api):
 def test_repairs_wrong_column_once(api, monkeypatch):
     seen = []
 
-    def fake(source, question, key, failed=None):
+    def fake(source, question, key, failed=None, language="en"):
         seen.append(failed)
         return {"query": "SELECT name FROM customers" if failed else "SELECT nme FROM customers",
                 "explanation": "", "clarification": None}

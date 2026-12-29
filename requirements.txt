@@ -9,3 +9,4 @@ mongomock==4.3.0
 openai==3.76.1
 python-dotenv==1.2.5
 keyring==25.7.0
+openpyxl==3.1.5

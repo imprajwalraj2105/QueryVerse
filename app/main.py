@@ -4,15 +4,18 @@ import secrets
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime
+from typing import Literal
+from urllib.parse import unquote
 
 import openai
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import generator, guard, samples
+from . import generator, guard, importer, samples
 from .config import GROQ_MODEL, ROOT, SECURITY_MODE
 from .connections import ConnectError, Connections
 from .sources import ImpactChanged, reset_demo
@@ -34,6 +37,7 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost
 
 PENDING = {}          # id -> checked query waiting to run; each id works once
 PENDING_SECONDS = 600
+IMPORTS = {}          # id -> spreadsheet waiting for approval; only the latest is kept
 
 
 def from_app(x_queryverse: str = Header(default="")):
@@ -92,6 +96,7 @@ def plan(source, text, explanation=""):
 class Ask(BaseModel):
     source: str
     question: str = Field(min_length=1, max_length=2000)
+    language: Literal["en", "hi", "kn"] = "en"     # for the explanation; questions can be in any of them
 
 
 class Check(BaseModel):
@@ -111,6 +116,17 @@ class Pick(BaseModel):
 class Sample(BaseModel):
     source: str
     index: int = Field(ge=0)
+
+
+class SheetChoice(BaseModel):
+    sheet: int = Field(ge=0)
+    table: str = Field("", max_length=200)      # an existing table, or empty to make a new one
+    new_name: str = Field("", max_length=200)
+
+
+class Import(BaseModel):
+    id: str
+    sheets: list[SheetChoice] = Field(min_length=1, max_length=500)
 
 
 class MySQLLogin(BaseModel):          # no host field: MySQL must be on this computer
@@ -221,7 +237,7 @@ def generate(body: Ask):
     source, failed = get_source(body.source), None
     for attempt in range(2):          # one repair attempt if the first query is wrong
         try:
-            out = generator.generate(source, body.question, CONN.ai_key(), failed)
+            out = generator.generate(source, body.question, CONN.ai_key(), failed, body.language)
         except generator.MissingKey:
             raise HTTPException(503, "Add a Groq key in Connections to ask your own questions.")
         except openai.AuthenticationError:
@@ -296,6 +312,72 @@ def run(body: Run):
         raise HTTPException(400, f"The database returned an error: {db_error(e)}")
     audit("ran", source, level=v.level, query=v.display, affected=result.get("affected"))
     return result
+
+
+def can_import(source):
+    if SECURITY_MODE == "read_only":
+        raise HTTPException(403, "Adding data is blocked: QueryVerse is in read-only mode.")
+    if not source.allow_changes:
+        raise HTTPException(403, f"Adding data is blocked: {source.label} was opened as look only. "
+                                 "You can change that in Connections.")
+
+
+@app.post("/api/import/read", dependencies=[Depends(from_app)])
+async def import_read(request: Request, source: str, x_filename: str = Header(max_length=1000)):
+    """Read a spreadsheet and describe what it would add. Nothing is written yet."""
+    target, filename = get_source(source), unquote(x_filename)
+    can_import(target)
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > importer.MAX_BYTES:
+            raise HTTPException(413, f"This file is larger than {importer.MAX_BYTES // 1024 // 1024} MB.")
+
+    def work():
+        sheets = importer.read_workbook(bytes(data), filename)
+        target.schema(refresh=True)
+        return sheets, importer.preview(target, sheets, filename)
+    try:
+        sheets, shown = await run_in_threadpool(work)
+    except importer.ImportProblem as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:
+        raise HTTPException(502, f"Can't read this database: {db_error(e)}")
+    id = secrets.token_urlsafe(16)
+    IMPORTS.clear()
+    IMPORTS[id] = {"source": target, "sheets": sheets, "file": filename, "at": time.time()}
+    return {"id": id, "file": filename, "sheets": shown}
+
+
+@app.post("/api/import/run", dependencies=[Depends(from_app)])
+def import_run(body: Import):
+    held = IMPORTS.pop(body.id, None)
+    # Reopening a database makes a new source, so an import approved under the old access can't run.
+    if (not held or time.time() - held["at"] > PENDING_SECONDS
+            or CONN.sources.get(held["source"].id) is not held["source"]):
+        raise HTTPException(410, "This import expired or already ran. Drop the file again.")
+    source, sheets = held["source"], held["sheets"]
+    try:
+        can_import(source)
+        picked = [c.sheet for c in body.sheets]
+        if len(set(picked)) != len(picked) or max(picked) >= len(sheets):
+            raise importer.ImportProblem("Those sheets aren't in this file.")
+        jobs = []
+        for c in body.sheets:
+            name = c.table or importer.clean(c.new_name)
+            if not name:
+                raise importer.ImportProblem(f"Give {sheets[c.sheet]['name']} a name first.")
+            jobs.append((sheets[c.sheet], name, not c.table))
+        added = importer.save(source, jobs)
+    except Exception as e:
+        IMPORTS.setdefault(body.id, held)       # nothing was added, so it can be corrected and tried again
+        if isinstance(e, HTTPException):
+            raise
+        audit("import failed", source, file=held["file"], reason=db_error(e))
+        raise HTTPException(400, str(e) if isinstance(e, importer.ImportProblem)
+                            else f"Nothing was added. The database returned an error: {db_error(e)}")
+    audit("imported", source, file=held["file"], added=added)
+    return {"added": added}
 
 
 @app.post("/api/reset", dependencies=[Depends(from_app)])

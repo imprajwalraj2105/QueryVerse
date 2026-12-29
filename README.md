@@ -1,6 +1,6 @@
 # QueryVerse
 
-Ask your database a question in plain English. QueryVerse writes the SQL or MongoDB query, checks it, and shows you the answer. Anything that changes data waits for your approval.
+Ask your database a question in English, Hindi or Kannada. QueryVerse writes the SQL or MongoDB query, checks it, and shows you the answer. Anything that changes data waits for your approval.
 
 It runs on your own computer and connects to the MySQL server on that same computer. If you don't have one, it comes with a demo shop.
 
@@ -31,16 +31,31 @@ The Connections screen asks for everything. There are no files to edit.
 
 Logins are kept in memory and forgotten when you close QueryVerse. If you tick **Remember**, they go into your computer's password store (Windows Credential Manager, macOS Keychain or Linux Secret Service), never into this folder.
 
+## Languages
+
+Choose English, हिन्दी or ಕನ್ನಡ at the top of the page. The choice is remembered in your browser. You can ask questions in any of the three, whichever one the page is in, and the AI's explanation comes back in the page's language. Your data, table names and queries are never translated, and technical errors from the database itself stay in English.
+
+All the text is in `app/static/words.js`, so a translation can be corrected without touching any code.
+
 ## What can run
 
 | Query | What happens |
 |---|---|
 | Reading data | Runs straight away, limited to 200 rows |
-| Adding rows, updating chosen rows, creating tables | One click to approve |
+| Adding rows, Excel files, updating chosen rows, creating tables | One click to approve |
 | DELETE, TRUNCATE, DROP TABLE, ALTER TABLE, updating every row | You type the table name to approve. Row counts are shown where they apply |
 | DROP DATABASE, permissions, server settings, file access, several statements at once, other databases | Always blocked |
 
 These rules are ordinary code in `app/guard.py`. The AI can't change them. Reads also use a MySQL session that refuses writes.
+
+## Add data from Excel
+
+Open a database, then drop an `.xlsx` file anywhere on the page. QueryVerse shows each sheet and lets you choose: make a new table, add the rows to a table you already have, or leave the sheet out. Nothing is added until you approve it, and if anything fails, nothing from the file is kept.
+
+- The first full row of each sheet is used for the column names. `Order Date` becomes `order_date`.
+- When adding to an existing table, columns are matched by name. Any that have no match are listed before you approve.
+- A MySQL database must be opened with **Make changes**.
+- Up to 25 MB and 100,000 rows per file. The file is read on your computer and isn't sent to Groq.
 
 ## Use a limited MySQL account
 
