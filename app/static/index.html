@@ -9,20 +9,44 @@
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#" id="brand"><img src="/static/icon.svg" alt="" width="28" height="28">QueryVerse</a>
+  <a class="brand" href="#" id="brand"><img src="/static/icon.svg" alt="" width="30" height="30">QueryVerse</a>
   <div class="switcher" id="switcher">
     <label for="source">Database</label>
     <select id="source"></select>
     <span class="access" id="access"></span>
   </div>
-  <button class="plain" id="toConnections">Connections</button>
+  <div class="tools">
+    <div class="languages" role="group" aria-label="Language">
+      <button type="button" data-language="en" lang="en">English</button>
+      <button type="button" data-language="hi" lang="hi">हिन्दी</button>
+      <button type="button" data-language="kn" lang="kn">ಕನ್ನಡ</button>
+    </div>
+    <button class="plain" id="toConnections">Connections</button>
+  </div>
 </header>
 
 <main id="connect" hidden>
-  <h1>Connect your data</h1>
-  <p class="lead">Ask questions about your own MySQL database, or start with the demo shop. You can change this at any time.</p>
+  <div class="band hero">
+    <div class="pitch">
+      <h1>Ask your data in your own language</h1>
+      <p>Type a question in English, Hindi or Kannada. QueryVerse finds the answer in your database, and changes nothing without your approval.</p>
+      <div class="buttons"><button class="accent" id="demoSql">Open SQL demo</button>
+        <button class="ghost" id="demoMongo">Open MongoDB demo</button></div>
+      <p class="small">The demo is a small online shop. It needs no login, and one click restores it.</p>
+    </div>
+    <figure class="talk" id="talk" aria-label="Example from the demo shop">
+      <p class="bubble" id="bubble"></p>
+      <ol class="reply">
+        <li><span>Diya Rao</span><i></i><b>1,86,600</b></li>
+        <li><span>Kabir Nair</span><i></i><b>1,52,000</b></li>
+        <li><span>Meera Iyer</span><i></i><b>1,29,000</b></li>
+        <li><span>Priya Menon</span><i></i><b>1,22,100</b></li>
+        <li><span>Aarav Shah</span><i></i><b>1,07,600</b></li>
+      </ol>
+    </figure>
+  </div>
 
-  <div class="columns">
+  <div class="setup">
     <section class="sheet" aria-labelledby="mysqlTitle">
       <h2 id="mysqlTitle">MySQL on this computer</h2>
       <p class="state" id="mysqlState"></p>
@@ -34,7 +58,7 @@
             <button type="button" class="reveal" data-for="password">Show</button></div></div>
         <div class="field short"><label for="port">Port</label>
           <input id="port" type="number" min="1" max="65535" value="3306" required></div>
-        <label class="tick remember"><input type="checkbox" id="mysqlRemember"> Remember me on this computer</label>
+        <label class="tick remember"><input type="checkbox" id="mysqlRemember"> <span>Remember me on this computer</span></label>
         <p class="error" id="mysqlError" role="alert"></p>
         <button class="primary">Sign in</button>
       </form>
@@ -43,7 +67,7 @@
         <fieldset>
           <legend>What can QueryVerse do here?</legend>
           <label class="tick"><input type="radio" name="access" value="read" checked> <span><b>Look only.</b> Every change is blocked.</span></label>
-          <label class="tick"><input type="radio" name="access" value="change"> <span><b>Make changes.</b> Each one waits for your approval.</span></label>
+          <label class="tick"><input type="radio" name="access" value="change"> <span><b>Make changes.</b> Each one waits for your approval. Needed for adding Excel files.</span></label>
         </fieldset>
         <p class="caution" id="rootWarning" hidden>You're signed in as root, which can reach every database. A limited account is safer. The README shows how to make one.</p>
         <p class="error" id="openError" role="alert"></p>
@@ -51,34 +75,25 @@
           <button type="button" class="plain" id="mysqlLogout">Sign out</button></div>
       </form>
     </section>
-
-    <section class="demo" aria-labelledby="demoTitle">
-      <h2 id="demoTitle">Try the demo shop</h2>
-      <p>A small online shop with customers, products and orders. No login needed, and you can break it safely: one click restores it.</p>
-      <div class="buttons"><button class="primary" id="demoSql">Open SQL demo</button>
-        <button class="plain" id="demoMongo">Open MongoDB demo</button></div>
-    </section>
-  </div>
-
-  <section class="strip" aria-labelledby="aiTitle">
-    <div><h2 id="aiTitle">Groq key</h2>
-      <p>Turns your questions into queries. Your question and your table and column names go to Groq. The rows in your tables don't.</p></div>
-    <form id="aiForm">
-      <p class="state" id="aiState"></p>
-      <div class="field"><label for="key">Key from <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a></label>
-        <div class="secret"><input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="gsk_" required>
-          <button type="button" class="reveal" data-for="key">Show</button></div></div>
-      <label class="tick remember"><input type="checkbox" id="aiRemember"> Remember it on this computer</label>
-      <p class="error" id="aiError" role="alert"></p>
-      <div class="buttons"><button class="primary">Save key</button>
-        <button type="button" class="plain" id="aiForget" hidden>Remove key</button></div>
-    </form>
-  </section>
-
-  <section class="strip" aria-labelledby="mongoTitle">
-    <div><h2 id="mongoTitle">Your own MongoDB</h2>
-      <p>Optional. Connect a MongoDB server with its address, including the login if it needs one.</p></div>
-    <div>
+    <div class="side">
+      <section aria-labelledby="aiTitle">
+        <h2 id="aiTitle">Groq key</h2>
+        <p class="about">Turns your questions into queries. Your question and your table and column names go to Groq. The rows in your tables don't.</p>
+        <form id="aiForm">
+          <p class="state" id="aiState"></p>
+          <div class="field"><label for="key">Your key</label>
+            <div class="secret"><input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="gsk_" required>
+              <button type="button" class="reveal" data-for="key">Show</button></div>
+            <a class="help" href="https://console.groq.com/keys" target="_blank" rel="noopener">Get a free key from Groq</a></div>
+          <label class="tick remember"><input type="checkbox" id="aiRemember"> <span>Remember it on this computer</span></label>
+          <p class="error" id="aiError" role="alert"></p>
+          <div class="buttons"><button class="primary">Save key</button>
+            <button type="button" class="plain" id="aiForget" hidden>Remove key</button></div>
+        </form>
+      </section>
+      <section aria-labelledby="mongoTitle">
+        <h2 id="mongoTitle">Your own MongoDB</h2>
+        <p class="about">Optional. Connect a MongoDB server with its address, including the login if it needs one.</p>
       <div id="mongoOn" hidden><p class="state on">Connected</p><button class="plain" id="mongoOff">Disconnect</button></div>
       <details id="mongoDetails"><summary>Add a MongoDB connection</summary>
         <form id="mongoForm">
@@ -86,13 +101,14 @@
             <div class="secret"><input id="uri" type="password" autocomplete="off" spellcheck="false" placeholder="mongodb://localhost:27017" required>
               <button type="button" class="reveal" data-for="uri">Show</button></div></div>
           <div class="field"><label for="mongoDb">Database name</label><input id="mongoDb" spellcheck="false" required maxlength="64"></div>
-          <label class="tick"><input type="checkbox" id="mongoChanges"> Allow changes, with my approval each time</label>
-          <label class="tick remember"><input type="checkbox" id="mongoRemember"> Remember it on this computer</label>
+          <label class="tick"><input type="checkbox" id="mongoChanges"> <span>Allow changes, with my approval each time</span></label>
+          <label class="tick remember"><input type="checkbox" id="mongoRemember"> <span>Remember it on this computer</span></label>
           <p class="error" id="mongoError" role="alert"></p>
           <button class="primary">Connect</button>
         </form></details>
+      </section>
     </div>
-  </section>
+  </div>
 </main>
 
 <div id="work" hidden>
@@ -100,25 +116,28 @@
     <div class="asideTop"><h2 id="structureTitle">Tables</h2>
       <input id="filter" type="search" placeholder="Find a table or column" aria-label="Find a table or column"></div>
     <div id="structure"></div>
-    <div id="drop" hidden>
-      <p><b>Add data from Excel</b></p>
-      <p>Drop a file anywhere on this page.</p>
+    <div id="drop">
+      <h3>Add data from Excel</h3>
+      <p id="dropText"></p>
       <button class="plain" id="chooseFile">Choose a file</button>
+      <button class="plain" id="allowChanges" hidden>Open Connections</button>
       <input type="file" id="file" accept=".xlsx,.xlsm" hidden>
     </div>
     <button class="plain" id="reset" hidden>Restore demo data</button>
   </aside>
   <main>
-    <form id="ask">
+    <form id="ask" class="band">
       <label for="question">Ask your database</label>
       <div class="askbox">
         <textarea id="question" rows="2" maxlength="2000" required placeholder="For example: which customers ordered the most this month?"></textarea>
         <div class="askfoot"><button type="button" class="link" id="manual">Write the query yourself</button>
-          <button class="primary" id="go">Ask</button></div>
+          <button type="button" class="link" id="addExcel">Add data from Excel</button>
+          <button class="accent" id="go">Ask</button></div>
       </div>
-      <p class="caution" id="noKey" hidden>The suggestions below work now. To ask your own questions, <button type="button" class="link" id="addKey">add a Groq key</button>.</p>
       <div class="ideas" id="ideas"></div>
+      <p class="hint" id="noKey" hidden><span id="noKeyText"></span> <button type="button" class="link" id="addKey">Add a Groq key</button></p>
     </form>
+    <div class="desk">
     <p id="status" role="status"></p>
     <section id="card" hidden aria-label="Answer">
       <div class="cardHead"><h2 id="headline" tabindex="-1"></h2><p id="explanation"></p></div>
@@ -141,8 +160,11 @@
         <div class="buttons"><button class="primary" id="importRun"></button><button class="plain" id="importCancel">Don't add it</button></div></div>
     </section>
     <section id="recent" hidden><h2>Asked earlier</h2><ul id="recentList"></ul></section>
+    </div>
   </main>
 </div>
+<script src="/static/words.js"></script>
+<script src="/static/language.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>

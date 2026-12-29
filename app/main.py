@@ -4,6 +4,7 @@ import secrets
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime
+from typing import Literal
 from urllib.parse import unquote
 
 import openai
@@ -95,6 +96,7 @@ def plan(source, text, explanation=""):
 class Ask(BaseModel):
     source: str
     question: str = Field(min_length=1, max_length=2000)
+    language: Literal["en", "hi", "kn"] = "en"     # for the explanation; questions can be in any of them
 
 
 class Check(BaseModel):
@@ -235,7 +237,7 @@ def generate(body: Ask):
     source, failed = get_source(body.source), None
     for attempt in range(2):          # one repair attempt if the first query is wrong
         try:
-            out = generator.generate(source, body.question, CONN.ai_key(), failed)
+            out = generator.generate(source, body.question, CONN.ai_key(), failed, body.language)
         except generator.MissingKey:
             raise HTTPException(503, "Add a Groq key in Connections to ask your own questions.")
         except openai.AuthenticationError:

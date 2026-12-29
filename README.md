@@ -1,6 +1,6 @@
 # QueryVerse
 
-Ask your database a question in plain English. QueryVerse writes the SQL or MongoDB query, checks it, and shows you the answer. Anything that changes data waits for your approval.
+Ask your database a question in English, Hindi or Kannada. QueryVerse writes the SQL or MongoDB query, checks it, and shows you the answer. Anything that changes data waits for your approval.
 
 It runs on your own computer and connects to the MySQL server on that same computer. If you don't have one, it comes with a demo shop.
 
@@ -30,6 +30,12 @@ The Connections screen asks for everything. There are no files to edit.
 | Nothing | Demo shop | Four ready-made questions work with no login and no key |
 
 Logins are kept in memory and forgotten when you close QueryVerse. If you tick **Remember**, they go into your computer's password store (Windows Credential Manager, macOS Keychain or Linux Secret Service), never into this folder.
+
+## Languages
+
+Choose English, हिन्दी or ಕನ್ನಡ at the top of the page. The choice is remembered in your browser. You can ask questions in any of the three, whichever one the page is in, and the AI's explanation comes back in the page's language. Your data, table names and queries are never translated, and technical errors from the database itself stay in English.
+
+All the text is in `app/static/words.js`, so a translation can be corrected without touching any code.
 
 ## What can run
 

@@ -2,6 +2,7 @@
 import io
 import json
 import re
+import unicodedata
 import zipfile
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
@@ -28,7 +29,10 @@ class ImportProblem(Exception):
 
 def clean(text, fallback=""):
     """'Order Date' -> 'order_date', so names are easy to use in queries."""
-    name = re.sub(r"\W+", "_", str(text if text is not None else "").strip()).strip("_").lower()
+    text = re.sub("[\u200b-\u200d\ufeff]", "", str(text if text is not None else ""))      # invisible joiners
+    # Vowel signs in Hindi, Kannada and other scripts are marks, which \w leaves out.
+    kept = "".join(c if c.isalnum() or unicodedata.category(c)[0] == "M" else "_" for c in text)
+    name = re.sub("_+", "_", kept).strip("_").lower()
     if name[:1].isdigit():
         name = "n_" + name
     return name[:60].strip("_") or fallback
